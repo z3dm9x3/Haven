@@ -6,6 +6,10 @@ import com.zedmyx.haven.mood.data.local.MoodWheelSlotWithEmotion
 import com.zedmyx.haven.mood.data.local.entity.MoodEmotionEntity
 import com.zedmyx.haven.mood.data.local.entity.MoodJournalEntryEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MoodRepository(
     private val moodDao: MoodDao
@@ -25,6 +29,13 @@ class MoodRepository(
         userProfileId: Long = DEFAULT_USER_PROFILE_ID
     ): Flow<List<MoodJournalEntryEntity>> {
         return moodDao.observeJournalEntries(userProfileId)
+    }
+
+    fun observeJournalSubmissions(
+        userProfileId: Long = DEFAULT_USER_PROFILE_ID
+    ): Flow<List<EmoJournalSubmissionUiModel>> {
+        return observeJournalEntries(userProfileId)
+            .map { entries -> entries.toJournalSubmissions() }
     }
 
     suspend fun initializeDefaultMoodDataIfNeeded() {
@@ -102,4 +113,29 @@ class MoodRepository(
     companion object {
         const val DEFAULT_USER_PROFILE_ID = 1L
     }
+}
+
+private fun List<MoodJournalEntryEntity>.toJournalSubmissions(): List<EmoJournalSubmissionUiModel> {
+    val dateFormatter = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
+    val timeFormatter = SimpleDateFormat("HH:mm", Locale.getDefault())
+
+    return groupBy { entry -> entry.createdAtMillis }
+        .map { (createdAtMillis, entries) ->
+            val createdAtDate = Date(createdAtMillis)
+
+            EmoJournalSubmissionUiModel(
+                createdAtMillis = createdAtMillis,
+                dateText = dateFormatter.format(createdAtDate),
+                timeText = timeFormatter.format(createdAtDate),
+                values = entries.map { entry ->
+                    EmoJournalValueUiModel(
+                        emoId = entry.emotionId,
+                        name = entry.emotionNameSnapshot,
+                        colorHex = entry.emotionColorHexSnapshot,
+                        value = entry.emotionValue
+                    )
+                }
+            )
+        }
+        .sortedByDescending { submission -> submission.createdAtMillis }
 }

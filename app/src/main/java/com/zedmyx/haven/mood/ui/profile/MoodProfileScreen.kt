@@ -18,21 +18,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.zedmyx.haven.mood.data.MoodEntry
+import com.zedmyx.haven.mood.data.EmoJournalSubmissionUiModel
 import java.util.Locale
 
 @Composable
 fun MoodProfileScreen(
-    moodEntries: List<MoodEntry>
+    journalSubmissions: List<EmoJournalSubmissionUiModel>
 ) {
-    val moodEntryCount = moodEntries.size
+    val moodEntryCount = journalSubmissions.size
 
-    val allEmoValues = moodEntries.flatMap { moodEntry ->
-        moodEntry.emoValues
+    val allEmoValues = journalSubmissions.flatMap { submission ->
+        submission.values
     }
 
     val moodAverage = if (allEmoValues.isEmpty()) {
-        "—"
+        "вЂ”"
     } else {
         String.format(
             Locale.getDefault(),
@@ -41,12 +41,12 @@ fun MoodProfileScreen(
         )
     }
 
-    val lastMoodEntry = moodEntries.lastOrNull()
+    val lastMoodEntry = journalSubmissions.firstOrNull()
 
     val lastMoodEntryText = if (lastMoodEntry == null) {
-        "—"
+        "вЂ”"
     } else {
-        "${lastMoodEntry.date} ${lastMoodEntry.time}"
+        "${lastMoodEntry.dateText} ${lastMoodEntry.timeText}"
     }
 
     Column(
@@ -56,7 +56,7 @@ fun MoodProfileScreen(
         horizontalAlignment = Alignment.Start
     ) {
         Text(
-            text = "Профиль",
+            text = "РџСЂРѕС„РёР»СЊ",
             color = Color(0xFF202020),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Medium
@@ -65,21 +65,21 @@ fun MoodProfileScreen(
         Spacer(modifier = Modifier.height(18.dp))
 
         MoodProfileCard(
-            moodTitle = "Записей",
+            moodTitle = "Р—Р°РїРёСЃРµР№",
             moodValue = moodEntryCount.toString()
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
         MoodProfileCard(
-            moodTitle = "Среднее значение",
+            moodTitle = "РЎСЂРµРґРЅРµРµ Р·РЅР°С‡РµРЅРёРµ",
             moodValue = moodAverage
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
         MoodProfileCard(
-            moodTitle = "Последняя запись",
+            moodTitle = "РџРѕСЃР»РµРґРЅСЏСЏ Р·Р°РїРёСЃСЊ",
             moodValue = lastMoodEntryText
         )
     }

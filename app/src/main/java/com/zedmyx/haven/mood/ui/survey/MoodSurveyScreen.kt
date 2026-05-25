@@ -38,15 +38,17 @@ import kotlinx.coroutines.launch
 @Composable
 fun MoodSurveyScreen(
     modifier: Modifier = Modifier,
+    moodRepository: MoodRepository? = null,
     onSurveyFinished: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    val repository = remember {
+    val defaultRepository = remember {
         val database = HavenDatabaseProvider.getDatabase(context)
         MoodRepository(database.moodDao())
     }
+    val repository = moodRepository ?: defaultRepository
 
     LaunchedEffect(repository) {
         repository.initializeDefaultMoodDataIfNeeded()
@@ -180,6 +182,7 @@ fun MoodSurveyScreen(
                     )
 
                     clearDraft()
+                    onSurveyFinished()
                 }
             },
             enabled = canSubmit && !isWheelInteractionActive,

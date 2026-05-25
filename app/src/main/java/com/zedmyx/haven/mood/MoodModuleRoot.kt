@@ -1,26 +1,34 @@
 package com.zedmyx.haven.mood
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import com.zedmyx.haven.mood.data.EmoValue
-import com.zedmyx.haven.mood.data.MoodEntry
+import androidx.compose.ui.platform.LocalContext
+import com.zedmyx.haven.mood.data.MoodRepository
+import com.zedmyx.haven.mood.data.local.HavenDatabaseProvider
 import com.zedmyx.haven.mood.ui.navigation.MoodNavigationHost
 import com.zedmyx.haven.mood.ui.shell.MoodScaffold
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun MoodModuleRoot(
     moodScreenState: MutableState<MoodScreen>
 ) {
-    val moodEntries = remember {
-        mutableStateListOf<MoodEntry>()
+    val context = LocalContext.current
+    val repository = remember {
+        val database = HavenDatabaseProvider.getDatabase(context)
+        MoodRepository(database.moodDao())
+    }
+    val journalSubmissions by repository
+        .observeJournalSubmissions()
+        .collectAsState(initial = emptyList())
+
+    LaunchedEffect(repository) {
+        repository.initializeDefaultMoodDataIfNeeded()
     }
 
     var moodScreen by moodScreenState
@@ -59,30 +67,16 @@ fun MoodModuleRoot(
     ) {
         MoodNavigationHost(
             moodScreen = moodScreen,
-            moodEntries = moodEntries,
+            moodRepository = repository,
+            journalSubmissions = journalSubmissions,
             onMoodScreenChange = { nextMoodScreen ->
                 moodScreen = nextMoodScreen
             },
-            onMoodSurveySubmit = { moodValue ->
-                val moodEntry = MoodEntry(
-                    date = makeCurrentMoodDate(),
-                    time = makeCurrentMoodTime(),
-                    emoValues = listOf(
-                        EmoValue(
-                            emoId = 1L,
-                            value = moodValue
-                        )
-                    )
-                )
-
-                moodEntries.add(moodEntry)
-                moodScreen = MoodScreen.History
-            },
             onMoodInDevelopment = {
-                moodShowError("в разработке")
+                moodShowError("РІ СЂР°Р·СЂР°Р±РѕС‚РєРµ")
             },
             onMoodNoAnswer = {
-                moodShowError("нет ответа")
+                moodShowError("РЅРµС‚ РѕС‚РІРµС‚Р°")
             }
         )
     }
@@ -90,17 +84,9 @@ fun MoodModuleRoot(
 
 private fun moodScreenTitle(moodScreen: MoodScreen): String {
     return when (moodScreen) {
-        MoodScreen.Home -> "Главная"
-        MoodScreen.Survey -> "Анкета"
-        MoodScreen.History -> "История"
-        MoodScreen.Profile -> "Профиль"
+        MoodScreen.Home -> "Р“Р»Р°РІРЅР°СЏ"
+        MoodScreen.Survey -> "РђРЅРєРµС‚Р°"
+        MoodScreen.History -> "РСЃС‚РѕСЂРёСЏ"
+        MoodScreen.Profile -> "РџСЂРѕС„РёР»СЊ"
     }
-}
-
-private fun makeCurrentMoodDate(): String {
-    return SimpleDateFormat("dd.MM", Locale.getDefault()).format(Date())
-}
-
-private fun makeCurrentMoodTime(): String {
-    return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
 }

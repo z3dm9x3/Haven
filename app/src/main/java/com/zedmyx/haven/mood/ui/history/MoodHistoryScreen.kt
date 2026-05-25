@@ -15,11 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.zedmyx.haven.mood.data.MoodEntry
+import com.zedmyx.haven.mood.data.EmoJournalSubmissionUiModel
 
 @Composable
 fun MoodHistoryScreen(
-    moodEntries: List<MoodEntry>
+    journalSubmissions: List<EmoJournalSubmissionUiModel>
 ) {
     Column(
         modifier = Modifier
@@ -27,7 +27,7 @@ fun MoodHistoryScreen(
             .padding(top = 24.dp)
     ) {
         Text(
-            text = "Наблюдения",
+            text = "РќР°Р±Р»СЋРґРµРЅРёСЏ",
             color = Color(0xFF202020),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Medium
@@ -35,9 +35,9 @@ fun MoodHistoryScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        if (moodEntries.isEmpty()) {
+        if (journalSubmissions.isEmpty()) {
             Text(
-                text = "Пока нет записей",
+                text = "РџРѕРєР° РЅРµС‚ Р·Р°РїРёСЃРµР№",
                 color = Color(0xFF6B7280),
                 style = MaterialTheme.typography.bodyLarge
             )
@@ -45,8 +45,11 @@ fun MoodHistoryScreen(
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(moodEntries.reversed()) { moodEntry ->
-                    MoodHistoryRow(moodEntry = moodEntry)
+                items(
+                    items = journalSubmissions,
+                    key = { submission -> submission.createdAtMillis }
+                ) { submission ->
+                    MoodHistoryRow(submission = submission)
                 }
             }
         }
