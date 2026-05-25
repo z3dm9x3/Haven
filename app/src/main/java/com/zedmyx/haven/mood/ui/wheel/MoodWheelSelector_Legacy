@@ -1,0 +1,276 @@
+package com.zedmyx.haven.mood.ui.survey.wheel
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+data class MoodWheelUiSlot(
+    val emotionId: Long,
+    val title: String,
+    val color: Color,
+    val position: Int
+)
+
+data class MoodWheelSelection(
+    val emotionId: Long,
+    val title: String,
+    val color: Color,
+    val intensity: Int
+)
+
+@Composable
+fun MoodWheelSelector(
+    slots: List<MoodWheelUiSlot>,
+    selectedValues: Map<Long, Int>,
+    onSelectionChanged: (MoodWheelSelection?) -> Unit,
+    onSelectionConfirmed: (MoodWheelSelection) -> Unit,
+    onInteractionActiveChanged: (Boolean) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val currentSelection = remember { mutableStateOf<MoodWheelSelection?>(null) }
+
+    Box(
+        modifier = modifier
+            .pointerInput(slots) {
+                detectTapGestures(
+                    onTap = { offset ->
+                        onInteractionActiveChanged(true)
+
+                        val selection = calculateMoodWheelSelection(
+                            touchOffset = offset,
+                            canvasWidth = size.width.toFloat(),
+                            canvasHeight = size.height.toFloat(),
+                            slots = slots
+                        )
+
+                        currentSelection.value = selection
+                        onSelectionChanged(selection)
+
+                        if (selection != null) {
+                            onSelectionConfirmed(selection)
+                        }
+
+                        currentSelection.value = null
+                        onInteractionActiveChanged(false)
+                    }
+                )
+            }
+            .pointerInput(slots) {
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        onInteractionActiveChanged(true)
+
+                        val selection = calculateMoodWheelSelection(
+                            touchOffset = offset,
+                            canvasWidth = size.width.toFloat(),
+                            canvasHeight = size.height.toFloat(),
+                            slots = slots
+                        )
+
+                        currentSelection.value = selection
+                        onSelectionChanged(selection)
+                    },
+                    onDrag = { change, _ ->
+                        val selection = calculateMoodWheelSelection(
+                            touchOffset = change.position,
+                            canvasWidth = size.width.toFloat(),
+                            canvasHeight = size.height.toFloat(),
+                            slots = slots
+                        )
+
+                        currentSelection.value = selection
+                        onSelectionChanged(selection)
+                        change.consume()
+                    },
+                    onDragEnd = {
+                        currentSelection.value?.let { selection ->
+                            onSelectionConfirmed(selection)
+                        }
+
+                        currentSelection.value = null
+                        onInteractionActiveChanged(false)
+                    },
+                    onDragCancel = {
+                        currentSelection.value = null
+                        onSelectionChanged(null)
+                        onInteractionActiveChanged(false)
+                    }
+                )
+            }
+    ) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            if (slots.isEmpty()) return@Canvas
+
+            val sortedSlots = slots.sortedBy { it.position }
+
+            val wheelSize = min(size.width, size.height)
+            val radius = wheelSize / 2f
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val innerRadius = radius * 0.34f
+            val outerRadius = radius * 0.95f
+            val sectionAngle = 360f / sortedSlots.size
+            val startOffset = -90f - sectionAngle / 2f
+
+            sortedSlots.forEachIndexed { index, slot ->
+                val startAngle = startOffset + index * sectionAngle
+
+                val previewValue = currentSelection.value
+                    ?.takeIf { selection -> selection.emotionId == slot.emotionId }
+                    ?.intensity
+
+                val savedValue = selectedValues[slot.emotionId] ?: 0
+                val visibleValue = previewValue ?: savedValue
+                val isSelected = visibleValue > 0
+
+                drawArc(
+                    color = slot.color.copy(alpha = if (isSelected) 0.78f else 0.42f),
+                    startAngle = startAngle,
+                    sweepAngle = sectionAngle - 2f,
+                    useCenter = true,
+                    topLeft = Offset(
+                        x = center.x - outerRadius,
+                        y = center.y - outerRadius
+                    ),
+                    size = Size(
+                        width = outerRadius * 2f,
+                        height = outerRadius * 2f
+                    )
+                )
+
+                drawCircle(
+                    color = Color.White,
+                    radius = innerRadius,
+                    center = center
+                )
+
+                if (visibleValue > 0) {
+                    for (level in 1..visibleValue) {
+                        val levelOuterRadius = innerRadius +
+                                (outerRadius - innerRadius) * (level / 5f)
+
+                        drawArc(
+                            color = slot.color.copy(alpha = 0.22f + level * 0.10f),
+                            startAngle = startAngle,
+                            sweepAngle = sectionAngle - 2f,
+                            useCenter = false,
+                            topLeft = Offset(
+                                x = center.x - levelOuterRadius,
+                                y = center.y - levelOuterRadius
+                            ),
+                            size = Size(
+                                width = levelOuterRadius * 2f,
+                                height = levelOuterRadius * 2f
+                            ),
+                            style = Stroke(width = 7.dp.toPx())
+                        )
+                    }
+                }
+
+                val labelAngle = Math.toRadians((startAngle + sectionAngle / 2f).toDouble())
+                val labelRadius = (innerRadius + outerRadius) / 2f
+
+                val labelCenter = Offset(
+                    x = center.x + cos(labelAngle).toFloat() * labelRadius,
+                    y = center.y + sin(labelAngle).toFloat() * labelRadius
+                )
+
+                val paint = android.graphics.Paint().apply {
+                    isAntiAlias = true
+                    color = android.graphics.Color.rgb(35, 35, 35)
+                    textSize = 10.dp.toPx()
+                    textAlign = android.graphics.Paint.Align.CENTER
+                }
+
+                drawContext.canvas.nativeCanvas.drawText(
+                    slot.title,
+                    labelCenter.x,
+                    labelCenter.y + 3.dp.toPx(),
+                    paint
+                )
+            }
+
+            drawCircle(
+                color = Color.White,
+                radius = innerRadius,
+                center = center
+            )
+
+            drawCircle(
+                color = Color(0xFFE9E9E9),
+                radius = outerRadius,
+                center = center,
+                style = Stroke(width = 1.dp.toPx())
+            )
+        }
+    }
+}
+
+private fun calculateMoodWheelSelection(
+    touchOffset: Offset,
+    canvasWidth: Float,
+    canvasHeight: Float,
+    slots: List<MoodWheelUiSlot>
+): MoodWheelSelection? {
+    if (slots.isEmpty()) return null
+
+    val sortedSlots = slots.sortedBy { it.position }
+
+    val wheelSize = min(canvasWidth, canvasHeight)
+    val center = Offset(canvasWidth / 2f, canvasHeight / 2f)
+    val dx = touchOffset.x - center.x
+    val dy = touchOffset.y - center.y
+    val distance = sqrt(dx * dx + dy * dy)
+
+    val radius = wheelSize / 2f
+    val outerRadius = radius * 0.95f
+    val innerRadius = radius * 0.34f
+
+    if (distance > outerRadius) {
+        return null
+    }
+
+    if (distance < 4f) {
+        return null
+    }
+
+    val rawAngle = Math.toDegrees(atan2(dy, dx).toDouble()).toFloat()
+    val normalizedAngle = (rawAngle + 450f) % 360f
+
+    val sectionAngle = 360f / sortedSlots.size
+    val shiftedAngle = (normalizedAngle + sectionAngle / 2f) % 360f
+    val index = (shiftedAngle / sectionAngle).toInt().coerceIn(0, sortedSlots.lastIndex)
+
+    val slot = sortedSlots[index]
+
+    val intensity = if (distance <= innerRadius) {
+        0
+    } else {
+        (((distance - innerRadius) / (outerRadius - innerRadius)) * 5f)
+            .toInt()
+            .coerceIn(1, 5)
+    }
+
+    return MoodWheelSelection(
+        emotionId = slot.emotionId,
+        title = slot.title,
+        color = slot.color,
+        intensity = intensity
+    )
+}
