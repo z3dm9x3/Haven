@@ -465,13 +465,13 @@ private fun DrawScope.drawMoodIcon(
     val normalizedTitle = title.lowercase()
 
     when {
-        normalizedTitle.contains("ÑÐ¿Ð¾Ðº") -> drawLotusIcon(
+        normalizedTitle.contains("ñïîê") -> drawLotusIcon(
             center = center,
             color = color,
             iconSize = iconSize
         )
 
-        normalizedTitle.contains("Ð²Ð´Ð¾Ñ…") -> drawLightIcon(
+        normalizedTitle.contains("âäîõ") -> drawLightIcon(
             center = center,
             color = color,
             iconSize = iconSize
@@ -485,7 +485,6 @@ private fun DrawScope.drawMoodIcon(
         )
     }
 }
-
 private enum class MoodFaceKind {
     Joy,
     Sad,
@@ -497,15 +496,14 @@ private enum class MoodFaceKind {
 
 private fun faceKindForTitle(title: String): MoodFaceKind {
     return when {
-        title.contains("Ñ€Ð°Ð´") -> MoodFaceKind.Joy
-        title.contains("Ð³Ñ€ÑƒÑÑ‚") -> MoodFaceKind.Sad
-        title.contains("Ð°Ð³Ñ€ÐµÑ") || title.contains("Ð·Ð»") -> MoodFaceKind.Angry
-        title.contains("Ñ‚Ñ€ÐµÐ²") -> MoodFaceKind.Anxiety
-        title.contains("ÑƒÑÑ‚Ð°Ð»") -> MoodFaceKind.Tired
+        title.contains("ðàä") -> MoodFaceKind.Joy
+        title.contains("ãðóñ") -> MoodFaceKind.Sad
+        title.contains("àãðåñ") || title.contains("çë") -> MoodFaceKind.Angry
+        title.contains("òðåâ") -> MoodFaceKind.Anxiety
+        title.contains("óñòàë") -> MoodFaceKind.Tired
         else -> MoodFaceKind.Neutral
     }
 }
-
 private fun DrawScope.drawFaceIcon(
     kind: MoodFaceKind,
     center: Offset,
@@ -844,8 +842,8 @@ private fun calculateTitleSize(
 ): Float {
     val factor = when {
         count <= 4 -> 0.052f
-        count <= 8 -> 0.040f
-        else -> 0.030f
+        count <= 8 -> 0.058f
+        else -> 0.040f
     }
 
     return wheelSize * factor

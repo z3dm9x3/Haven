@@ -55,8 +55,8 @@ fun ExtraMoodGrid(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        val spacing = 10.dp
-        val preferredCellWidth = 58.dp
+        val spacing = 12.dp
+        val preferredCellWidth = 88.dp
         val availableCellWidth = (maxWidth - spacing * (columns - 1)) / columns
         val cellWidth = minOf(preferredCellWidth, availableCellWidth)
 
@@ -141,8 +141,8 @@ private fun ExtraMoodCell(
     ) {
         Box(
             modifier = Modifier
-                .width(34.dp)
-                .height(34.dp)
+                .width(38.dp)
+                .height(38.dp)
                 .background(
                     color = item.color.copy(alpha = if (hasValue) 0.35f else 0.10f),
                     shape = CircleShape
@@ -179,9 +179,9 @@ private fun ExtraMoodCell(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.height(18.dp)
+            modifier = Modifier.height(32.dp)
         )
 
         AnimatedVisibility(visible = isExpanded && enabled) {

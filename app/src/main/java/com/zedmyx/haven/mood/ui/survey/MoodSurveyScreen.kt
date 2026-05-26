@@ -76,7 +76,7 @@ fun MoodSurveyScreen(
     val wheelUiSlots = wheelSlots.mapIndexed { index, slot ->
         MoodWheelUiSlot(
             emotionId = slot.emotionId,
-            title = slot.emotionName,
+            title = slot.emotionName.toWheelMoodTitle(),
             color = slot.emotionColorHex.toMoodColor(alpha = 1f),
             position = index
         )
@@ -109,7 +109,7 @@ fun MoodSurveyScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp)
     ) {
-        val wheelSize = maxHeight * 0.40f
+        val wheelSize = maxHeight * 0.46f
         val bottomButtonAreaHeight = 80.dp
 
         Column(
@@ -219,6 +219,16 @@ private fun String.toExtraMoodTitle(): String {
         "Перегруженность" -> "Перегрузка"
         "Одиночество" -> "Одиноко"
         "Легкость" -> "Легко"
+        else -> this
+    }
+}
+
+private fun String.toWheelMoodTitle(): String {
+    return when (this) {
+        "Агрессия" -> "Злость"
+        "Тревожность" -> "Тревога"
+        "Вдохновение" -> "Вдохн."
+        "Усталость" -> "Устал."
         else -> this
     }
 }
