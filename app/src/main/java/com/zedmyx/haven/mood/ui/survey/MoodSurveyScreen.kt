@@ -214,9 +214,9 @@ private fun String.toMoodColor(alpha: Float): Color {
 
 private fun String.toExtraMoodTitle(): String {
     return when (this) {
-        "Спокойствие" -> "Спокойно"
+        "Спокойствие" -> "Спокойн."
         "Пустота" -> "Пусто"
-        "Перегруженность" -> "Перегрузка"
+        "Перегруженность" -> "Перегр."
         "Одиночество" -> "Одиноко"
         "Легкость" -> "Легко"
         else -> this
