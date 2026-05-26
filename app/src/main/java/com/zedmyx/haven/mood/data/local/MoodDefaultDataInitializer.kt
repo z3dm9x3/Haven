@@ -14,110 +14,44 @@ object MoodDefaultDataInitializer {
             moodDao.insertEmotions(createDefaultEmotions(now))
         }
 
+        repairDefaultEmotionNames(moodDao, now)
+
         if (moodDao.countWheelSlots(DEFAULT_USER_PROFILE_ID) == 0) {
             moodDao.insertWheelSlots(createDefaultWheelSlots(now))
         }
     }
 
+    private suspend fun repairDefaultEmotionNames(
+        moodDao: MoodDao,
+        now: Long
+    ) {
+        defaultEmotionSpecs.forEach { emotion ->
+            moodDao.updateDefaultEmotion(
+                emotionId = emotion.emotionId,
+                emotionName = emotion.name,
+                emotionColorHex = emotion.colorHex,
+                updatedAtMillis = now
+            )
+            moodDao.updateJournalEntryEmotionSnapshots(
+                emotionId = emotion.emotionId,
+                emotionName = emotion.name,
+                emotionColorHex = emotion.colorHex,
+                updatedAtMillis = now
+            )
+        }
+    }
+
     private fun createDefaultEmotions(now: Long): List<MoodEmotionEntity> {
-        return listOf(
+        return defaultEmotionSpecs.map { emotion ->
             MoodEmotionEntity(
-                emotionId = 1L,
-                emotionName = "Радость",
-                emotionColorHex = "#F6C453",
-                emotionIsBase = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            ),
-            MoodEmotionEntity(
-                emotionId = 2L,
-                emotionName = "Грусть",
-                emotionColorHex = "#7D93B2",
-                emotionIsBase = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            ),
-            MoodEmotionEntity(
-                emotionId = 3L,
-                emotionName = "Агрессия",
-                emotionColorHex = "#D85A5A",
-                emotionIsBase = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            ),
-            MoodEmotionEntity(
-                emotionId = 4L,
-                emotionName = "Усталость",
-                emotionColorHex = "#8A86A3",
-                emotionIsBase = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            ),
-            MoodEmotionEntity(
-                emotionId = 5L,
-                emotionName = "Тревожность",
-                emotionColorHex = "#A06CD5",
-                emotionIsBase = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            ),
-            MoodEmotionEntity(
-                emotionId = 6L,
-                emotionName = "Вдохновение",
-                emotionColorHex = "#6FCF97",
-                emotionIsBase = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            ),
-            MoodEmotionEntity(
-                emotionId = 7L,
-                emotionName = "Спокойствие",
-                emotionColorHex = "#8ECDF2",
-                emotionIsBase = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            ),
-            MoodEmotionEntity(
-                emotionId = 8L,
-                emotionName = "Пустота",
-                emotionColorHex = "#C9CDD6",
-                emotionIsBase = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            ),
-            MoodEmotionEntity(
-                emotionId = 9L,
-                emotionName = "Интерес",
-                emotionColorHex = "#F2D479",
-                emotionIsBase = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            ),
-            MoodEmotionEntity(
-                emotionId = 10L,
-                emotionName = "Перегруженность",
-                emotionColorHex = "#6E7C91",
-                emotionIsBase = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            ),
-            MoodEmotionEntity(
-                emotionId = 11L,
-                emotionName = "Одиночество",
-                emotionColorHex = "#9B8FB3",
-                emotionIsBase = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            ),
-            MoodEmotionEntity(
-                emotionId = 12L,
-                emotionName = "Лёгкость",
-                emotionColorHex = "#B7E3D1",
+                emotionId = emotion.emotionId,
+                emotionName = emotion.name,
+                emotionColorHex = emotion.colorHex,
                 emotionIsBase = true,
                 createdAtMillis = now,
                 updatedAtMillis = now
             )
-        )
+        }
     }
 
     private fun createDefaultWheelSlots(now: Long): List<MoodWheelSlotEntity> {
@@ -166,4 +100,25 @@ object MoodDefaultDataInitializer {
             )
         )
     }
+
+    private data class DefaultEmotionSpec(
+        val emotionId: Long,
+        val name: String,
+        val colorHex: String
+    )
+
+    private val defaultEmotionSpecs = listOf(
+        DefaultEmotionSpec(1L, "Радость", "#F6C453"),
+        DefaultEmotionSpec(2L, "Грусть", "#7D93B2"),
+        DefaultEmotionSpec(3L, "Агрессия", "#D85A5A"),
+        DefaultEmotionSpec(4L, "Усталость", "#8A86A3"),
+        DefaultEmotionSpec(5L, "Тревожность", "#A06CD5"),
+        DefaultEmotionSpec(6L, "Вдохновение", "#6FCF97"),
+        DefaultEmotionSpec(7L, "Спокойствие", "#8ECDF2"),
+        DefaultEmotionSpec(8L, "Пустота", "#C9CDD6"),
+        DefaultEmotionSpec(9L, "Интерес", "#F2D479"),
+        DefaultEmotionSpec(10L, "Перегруженность", "#6E7C91"),
+        DefaultEmotionSpec(11L, "Одиночество", "#9B8FB3"),
+        DefaultEmotionSpec(12L, "Легкость", "#B7E3D1")
+    )
 }

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.zedmyx.haven.mood.MoodScreen
+
 @Composable
 fun MoodBottomBar(
     moodScreen: MoodScreen,
@@ -31,7 +32,7 @@ fun MoodBottomBar(
         MoodScreen.Home,
         MoodScreen.Profile -> {
             moodLeftScreen = MoodScreen.Survey
-            moodLeftTitle = "Анкеты"
+            moodLeftTitle = "Анкета"
             moodRightScreen = MoodScreen.Profile
             moodRightTitle = "Профиль"
         }

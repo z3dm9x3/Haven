@@ -73,10 +73,10 @@ fun MoodModuleRoot(
                 moodScreen = nextMoodScreen
             },
             onMoodInDevelopment = {
-                moodShowError("РІ СЂР°Р·СЂР°Р±РѕС‚РєРµ")
+                moodShowError("В разработке")
             },
             onMoodNoAnswer = {
-                moodShowError("РЅРµС‚ РѕС‚РІРµС‚Р°")
+                moodShowError("Нет ответа")
             }
         )
     }
@@ -84,9 +84,9 @@ fun MoodModuleRoot(
 
 private fun moodScreenTitle(moodScreen: MoodScreen): String {
     return when (moodScreen) {
-        MoodScreen.Home -> "Р“Р»Р°РІРЅР°СЏ"
-        MoodScreen.Survey -> "РђРЅРєРµС‚Р°"
-        MoodScreen.History -> "РСЃС‚РѕСЂРёСЏ"
-        MoodScreen.Profile -> "РџСЂРѕС„РёР»СЊ"
+        MoodScreen.Home -> "Главная"
+        MoodScreen.Survey -> "Анкета"
+        MoodScreen.History -> "История"
+        MoodScreen.Profile -> "Профиль"
     }
 }

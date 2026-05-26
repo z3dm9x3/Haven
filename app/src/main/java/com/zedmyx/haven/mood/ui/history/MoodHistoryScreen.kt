@@ -27,7 +27,7 @@ fun MoodHistoryScreen(
             .padding(top = 24.dp)
     ) {
         Text(
-            text = "РќР°Р±Р»СЋРґРµРЅРёСЏ",
+            text = "Наблюдения",
             color = Color(0xFF202020),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Medium
@@ -37,7 +37,7 @@ fun MoodHistoryScreen(
 
         if (journalSubmissions.isEmpty()) {
             Text(
-                text = "РџРѕРєР° РЅРµС‚ Р·Р°РїРёСЃРµР№",
+                text = "Пока нет записей",
                 color = Color(0xFF6B7280),
                 style = MaterialTheme.typography.bodyLarge
             )

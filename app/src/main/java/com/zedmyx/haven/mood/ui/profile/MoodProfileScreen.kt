@@ -32,7 +32,7 @@ fun MoodProfileScreen(
     }
 
     val moodAverage = if (allEmoValues.isEmpty()) {
-        "вЂ”"
+        "-"
     } else {
         String.format(
             Locale.getDefault(),
@@ -44,7 +44,7 @@ fun MoodProfileScreen(
     val lastMoodEntry = journalSubmissions.firstOrNull()
 
     val lastMoodEntryText = if (lastMoodEntry == null) {
-        "вЂ”"
+        "-"
     } else {
         "${lastMoodEntry.dateText} ${lastMoodEntry.timeText}"
     }
@@ -56,7 +56,7 @@ fun MoodProfileScreen(
         horizontalAlignment = Alignment.Start
     ) {
         Text(
-            text = "РџСЂРѕС„РёР»СЊ",
+            text = "Профиль",
             color = Color(0xFF202020),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Medium
@@ -65,21 +65,21 @@ fun MoodProfileScreen(
         Spacer(modifier = Modifier.height(18.dp))
 
         MoodProfileCard(
-            moodTitle = "Р—Р°РїРёСЃРµР№",
+            moodTitle = "Записей",
             moodValue = moodEntryCount.toString()
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
         MoodProfileCard(
-            moodTitle = "РЎСЂРµРґРЅРµРµ Р·РЅР°С‡РµРЅРёРµ",
+            moodTitle = "Среднее значение",
             moodValue = moodAverage
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
         MoodProfileCard(
-            moodTitle = "РџРѕСЃР»РµРґРЅСЏСЏ Р·Р°РїРёСЃСЊ",
+            moodTitle = "Последняя запись",
             moodValue = lastMoodEntryText
         )
     }

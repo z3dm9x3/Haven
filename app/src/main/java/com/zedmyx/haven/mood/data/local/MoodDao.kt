@@ -88,6 +88,40 @@ interface MoodDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertWheelSlots(slots: List<MoodWheelSlotEntity>)
 
+    @Query(
+        """
+        UPDATE mood_emotions
+        SET emotionName = :emotionName,
+            emotionColorHex = :emotionColorHex,
+            updatedAtMillis = :updatedAtMillis
+        WHERE emotionId = :emotionId
+            AND emotionIsDeleted = 0
+        """
+    )
+    suspend fun updateDefaultEmotion(
+        emotionId: Long,
+        emotionName: String,
+        emotionColorHex: String,
+        updatedAtMillis: Long
+    )
+
+    @Query(
+        """
+        UPDATE mood_journal_entries
+        SET emotionNameSnapshot = :emotionName,
+            emotionColorHexSnapshot = :emotionColorHex,
+            updatedAtMillis = :updatedAtMillis
+        WHERE emotionId = :emotionId
+            AND entryIsDeleted = 0
+        """
+    )
+    suspend fun updateJournalEntryEmotionSnapshots(
+        emotionId: Long,
+        emotionName: String,
+        emotionColorHex: String,
+        updatedAtMillis: Long
+    )
+
     @Insert
     suspend fun insertJournalEntry(entry: MoodJournalEntryEntity): Long
 
