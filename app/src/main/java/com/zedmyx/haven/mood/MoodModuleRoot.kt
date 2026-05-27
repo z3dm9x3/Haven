@@ -85,7 +85,7 @@ fun MoodModuleRoot(
 private fun moodScreenTitle(moodScreen: MoodScreen): String {
     return when (moodScreen) {
         MoodScreen.Home -> "Главная"
-        MoodScreen.Survey -> "Анкета"
+        MoodScreen.Survey -> "Настроение"
         MoodScreen.History -> "История"
         MoodScreen.Profile -> "Профиль"
     }

@@ -41,7 +41,54 @@ data class MoodWheelSelection(
     val intensity: Int
 )
 
-private const val MaxIntensity = 5
+data class MoodWheelGeometryConfig(
+    val minSliceCount: Int = 1,
+    val maxSliceCount: Int = 16,
+    val intensityRange: IntRange = 1..5,
+    val innerRadiusFraction: Float = 0.19f,
+    val outerRadiusFraction: Float = 0.47f,
+    val gapAngleFraction: Float = 0.10f,
+    val minGapAngle: Float = 1.6f,
+    val maxGapAngle: Float = 7f,
+    val rotationDegrees: Float = -90f,
+    val laneGapDp: Float = 1.8f,
+    val contentRadiusFraction: Float = 0.52f,
+    val idleStrokeWidthFraction: Float = 0.88f
+) {
+    val intensityLevels: Int
+        get() = (intensityRange.last - intensityRange.first + 1).coerceAtLeast(1)
+}
+
+val DefaultMoodWheelGeometryConfig = MoodWheelGeometryConfig()
+
+private data class MoodWheelLayoutGeometry(
+    val slots: List<MoodWheelUiSlot>,
+    val wheelSize: Float,
+    val center: Offset,
+    val innerRadius: Float,
+    val outerRadius: Float,
+    val ringThickness: Float,
+    val sectionAngle: Float,
+    val gapAngle: Float,
+    val startOffset: Float,
+    val laneGap: Float,
+    val slices: List<MoodWheelSliceGeometry>
+)
+
+private data class MoodWheelSliceGeometry(
+    val slot: MoodWheelUiSlot,
+    val startAngle: Float,
+    val sweepAngle: Float,
+    val middleAngle: Float,
+    val contentCenter: Offset,
+    val levels: List<MoodWheelLevelGeometry>
+)
+
+private data class MoodWheelLevelGeometry(
+    val value: Int,
+    val radius: Float,
+    val strokeWidth: Float
+)
 
 @Composable
 fun MoodWheelSelector(
@@ -50,6 +97,7 @@ fun MoodWheelSelector(
     onSelectionChanged: (MoodWheelSelection?) -> Unit,
     onSelectionConfirmed: (MoodWheelSelection) -> Unit,
     onInteractionActiveChanged: (Boolean) -> Unit = {},
+    geometryConfig: MoodWheelGeometryConfig = DefaultMoodWheelGeometryConfig,
     modifier: Modifier = Modifier
 ) {
     val activeSlotId = remember { mutableStateOf<Long?>(null) }
@@ -71,7 +119,8 @@ fun MoodWheelSelector(
                             isInsideWheelCenter(
                                 touchOffset = offset,
                                 canvasWidth = size.width.toFloat(),
-                                canvasHeight = size.height.toFloat()
+                                canvasHeight = size.height.toFloat(),
+                                config = geometryConfig
                             )
                         ) {
                             closeEditMode()
@@ -82,7 +131,8 @@ fun MoodWheelSelector(
                             touchOffset = offset,
                             canvasWidth = size.width.toFloat(),
                             canvasHeight = size.height.toFloat(),
-                            slots = slots
+                            slots = slots,
+                            config = geometryConfig
                         )
 
                         if (hit == null) {
@@ -98,8 +148,11 @@ fun MoodWheelSelector(
                             title = hit.slot.title,
                             color = hit.slot.color,
                             intensity = selectedValues[hit.slot.emotionId]
-                                ?.coerceIn(1, MaxIntensity)
-                                ?: 1
+                                ?.coerceIn(
+                                    geometryConfig.intensityRange.first,
+                                    geometryConfig.intensityRange.last
+                                )
+                                ?: geometryConfig.intensityRange.first
                         )
 
                         currentSelection.value = selection
@@ -113,7 +166,8 @@ fun MoodWheelSelector(
                         val startedFromCenter = isInsideWheelCenter(
                             touchOffset = offset,
                             canvasWidth = size.width.toFloat(),
-                            canvasHeight = size.height.toFloat()
+                            canvasHeight = size.height.toFloat(),
+                            config = geometryConfig
                         )
 
                         if (startedFromCenter) {
@@ -125,7 +179,8 @@ fun MoodWheelSelector(
                             touchOffset = offset,
                             canvasWidth = size.width.toFloat(),
                             canvasHeight = size.height.toFloat(),
-                            slots = slots
+                            slots = slots,
+                            config = geometryConfig
                         )
 
                         if (hit == null) {
@@ -151,7 +206,8 @@ fun MoodWheelSelector(
                             touchOffset = change.position,
                             canvasWidth = size.width.toFloat(),
                             canvasHeight = size.height.toFloat(),
-                            slots = slots
+                            slots = slots,
+                            config = geometryConfig
                         )
 
                         if (hit == null) {
@@ -190,29 +246,16 @@ fun MoodWheelSelector(
             }
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            if (slots.isEmpty()) return@Canvas
+            val layout = calculateMoodWheelLayout(
+                canvasWidth = size.width,
+                canvasHeight = size.height,
+                slots = slots,
+                config = geometryConfig,
+                laneGap = geometryConfig.laneGapDp.dp.toPx()
+            ) ?: return@Canvas
 
-            val sortedSlots = slots.sortedBy { it.position }
-            val count = sortedSlots.size
-
-            val wheelSize = min(size.width, size.height)
-            val center = Offset(size.width / 2f, size.height / 2f)
-
-            val outerRadius = wheelSize * 0.47f
-            val innerRadius = wheelSize * 0.19f
-            val ringThickness = outerRadius - innerRadius
-
-            val sectionAngle = 360f / count
-            val gapAngle = calculateGapAngle(sectionAngle)
-            val startOffset = -90f - sectionAngle
-
-            val laneGap = 1.8.dp.toPx()
-            val laneWidth = (ringThickness / MaxIntensity) - laneGap
-
-            sortedSlots.forEachIndexed { index, slot ->
-                val slotStartAngle = startOffset + index * sectionAngle
-                val drawStartAngle = slotStartAngle + gapAngle / 2f
-                val drawSweepAngle = sectionAngle - gapAngle
+            layout.slices.forEach { slice ->
+                val slot = slice.slot
 
                 val previewValue = currentSelection.value
                     ?.takeIf { selection -> selection.emotionId == slot.emotionId }
@@ -227,37 +270,34 @@ fun MoodWheelSelector(
                     val alpha = if (visibleValue > 0) 0.54f else 0.18f
 
                     drawWheelArc(
-                        center = center,
-                        radius = innerRadius + ringThickness * 0.5f,
-                        startAngle = drawStartAngle,
-                        sweepAngle = drawSweepAngle,
+                        center = layout.center,
+                        radius = layout.innerRadius + layout.ringThickness * 0.5f,
+                        startAngle = slice.startAngle,
+                        sweepAngle = slice.sweepAngle,
                         color = slot.color.copy(alpha = alpha),
-                        strokeWidth = ringThickness * 0.88f
+                        strokeWidth = layout.ringThickness * geometryConfig.idleStrokeWidthFraction
                     )
                 } else if (!isActive) {
                     drawWheelArc(
-                        center = center,
-                        radius = innerRadius + ringThickness * 0.5f,
-                        startAngle = drawStartAngle,
-                        sweepAngle = drawSweepAngle,
+                        center = layout.center,
+                        radius = layout.innerRadius + layout.ringThickness * 0.5f,
+                        startAngle = slice.startAngle,
+                        sweepAngle = slice.sweepAngle,
                         color = slot.color.copy(alpha = 0.15f),
-                        strokeWidth = ringThickness * 0.88f
+                        strokeWidth = layout.ringThickness * geometryConfig.idleStrokeWidthFraction
                     )
                 } else {
-                    for (level in 1..MaxIntensity) {
-                        val levelRadius = innerRadius +
-                                (ringThickness / MaxIntensity) * (level - 0.5f)
-
-                        val isFilled = visibleValue >= level
+                    slice.levels.forEach { level ->
+                        val isFilled = visibleValue >= level.value
                         val alpha = if (isFilled) 0.72f else 0.30f
 
                         drawWheelArc(
-                            center = center,
-                            radius = levelRadius,
-                            startAngle = drawStartAngle,
-                            sweepAngle = drawSweepAngle,
+                            center = layout.center,
+                            radius = level.radius,
+                            startAngle = slice.startAngle,
+                            sweepAngle = slice.sweepAngle,
                             color = slot.color.copy(alpha = alpha),
-                            strokeWidth = laneWidth.coerceAtLeast(1.dp.toPx())
+                            strokeWidth = level.strokeWidth.coerceAtLeast(1.dp.toPx())
                         )
                     }
                 }
@@ -265,41 +305,32 @@ fun MoodWheelSelector(
 
             drawCircle(
                 color = Color.White.copy(alpha = 0.97f),
-                radius = innerRadius - 1.dp.toPx(),
-                center = center
+                radius = layout.innerRadius - 1.dp.toPx(),
+                center = layout.center
             )
 
             if (activeSlotId.value != null) {
                 drawCenterCheck(
-                    center = center,
-                    innerRadius = innerRadius
+                    center = layout.center,
+                    innerRadius = layout.innerRadius
                 )
             }
 
-            sortedSlots.forEachIndexed { index, slot ->
-                val slotStartAngle = startOffset + index * sectionAngle
-                val drawStartAngle = slotStartAngle + gapAngle / 2f
-                val drawSweepAngle = sectionAngle - gapAngle
-                val middleAngle = drawStartAngle + drawSweepAngle / 2f
-
-                val contentRadius = innerRadius + ringThickness * 0.52f
-                val contentCenter = pointAt(
-                    center = center,
-                    radius = contentRadius,
-                    angleDegrees = middleAngle
-                )
+            layout.slices.forEach { slice ->
+                val slot = slice.slot
+                val contentCenter = slice.contentCenter
 
                 val iconSize = calculateIconSize(
-                    wheelSize = wheelSize,
-                    count = count
+                    wheelSize = layout.wheelSize,
+                    count = layout.slots.size
                 )
 
                 val titleSize = calculateTitleSize(
-                    wheelSize = wheelSize,
-                    count = count
+                    wheelSize = layout.wheelSize,
+                    count = layout.slots.size
                 )
 
-                val showTitle = count <= 12
+                val showTitle = layout.slots.size <= 12
                 val isActive = activeSlotId.value == slot.emotionId
 
                 val contentAlpha = when {
@@ -352,54 +383,126 @@ private data class MoodWheelHit(
     }
 }
 
+private fun calculateMoodWheelLayout(
+    canvasWidth: Float,
+    canvasHeight: Float,
+    slots: List<MoodWheelUiSlot>,
+    config: MoodWheelGeometryConfig,
+    laneGap: Float
+): MoodWheelLayoutGeometry? {
+    if (slots.isEmpty()) return null
+
+    val sliceCount = slots.size
+        .coerceAtMost(config.maxSliceCount)
+        .coerceAtLeast(config.minSliceCount)
+
+    val sortedSlots = slots
+        .sortedBy { slot -> slot.position }
+        .take(sliceCount)
+
+    if (sortedSlots.isEmpty()) return null
+
+    val wheelSize = min(canvasWidth, canvasHeight)
+    val center = Offset(canvasWidth / 2f, canvasHeight / 2f)
+    val outerRadius = wheelSize * config.outerRadiusFraction
+    val innerRadius = wheelSize * config.innerRadiusFraction
+    val ringThickness = outerRadius - innerRadius
+    val sectionAngle = 360f / sortedSlots.size
+    val gapAngle = calculateGapAngle(
+        sectionAngle = sectionAngle,
+        config = config
+    )
+    val startOffset = config.rotationDegrees - sectionAngle
+    val levelStep = ringThickness / config.intensityLevels
+    val laneWidth = (levelStep - laneGap).coerceAtLeast(0f)
+
+    val slices = sortedSlots.mapIndexed { index, slot ->
+        val slotStartAngle = startOffset + index * sectionAngle
+        val drawStartAngle = slotStartAngle + gapAngle / 2f
+        val drawSweepAngle = sectionAngle - gapAngle
+        val middleAngle = drawStartAngle + drawSweepAngle / 2f
+        val contentRadius = innerRadius + ringThickness * config.contentRadiusFraction
+        val contentCenter = pointAt(
+            center = center,
+            radius = contentRadius,
+            angleDegrees = middleAngle
+        )
+
+        val levels = config.intensityRange.mapIndexed { levelIndex, value ->
+            MoodWheelLevelGeometry(
+                value = value,
+                radius = innerRadius + levelStep * (levelIndex + 0.5f),
+                strokeWidth = laneWidth
+            )
+        }
+
+        MoodWheelSliceGeometry(
+            slot = slot,
+            startAngle = drawStartAngle,
+            sweepAngle = drawSweepAngle,
+            middleAngle = middleAngle,
+            contentCenter = contentCenter,
+            levels = levels
+        )
+    }
+
+    return MoodWheelLayoutGeometry(
+        slots = sortedSlots,
+        wheelSize = wheelSize,
+        center = center,
+        innerRadius = innerRadius,
+        outerRadius = outerRadius,
+        ringThickness = ringThickness,
+        sectionAngle = sectionAngle,
+        gapAngle = gapAngle,
+        startOffset = startOffset,
+        laneGap = laneGap,
+        slices = slices
+    )
+}
+
 private fun calculateMoodWheelHit(
     touchOffset: Offset,
     canvasWidth: Float,
     canvasHeight: Float,
-    slots: List<MoodWheelUiSlot>
+    slots: List<MoodWheelUiSlot>,
+    config: MoodWheelGeometryConfig
 ): MoodWheelHit? {
-    if (slots.isEmpty()) return null
+    val layout = calculateMoodWheelLayout(
+        canvasWidth = canvasWidth,
+        canvasHeight = canvasHeight,
+        slots = slots,
+        config = config,
+        laneGap = config.laneGapDp
+    ) ?: return null
 
-    val sortedSlots = slots.sortedBy { it.position }
-    val count = sortedSlots.size
-
-    val wheelSize = min(canvasWidth, canvasHeight)
-    val center = Offset(canvasWidth / 2f, canvasHeight / 2f)
-
-    val outerRadius = wheelSize * 0.47f
-    val innerRadius = wheelSize * 0.19f
-
-    val dx = touchOffset.x - center.x
-    val dy = touchOffset.y - center.y
+    val dx = touchOffset.x - layout.center.x
+    val dy = touchOffset.y - layout.center.y
     val distance = sqrt(dx * dx + dy * dy)
 
-    if (distance < innerRadius) return null
-    if (distance > outerRadius) return null
-
-    val sectionAngle = 360f / count
-    val gapAngle = calculateGapAngle(sectionAngle)
-    val startOffset = -90f - sectionAngle
+    if (distance < layout.innerRadius) return null
+    if (distance > layout.outerRadius) return null
 
     val rawAngle = Math.toDegrees(atan2(dy, dx).toDouble()).toFloat()
-    val relativeAngle = normalizeDegrees(rawAngle - startOffset)
-    val angleInsideSection = relativeAngle % sectionAngle
+    val relativeAngle = normalizeDegrees(rawAngle - layout.startOffset)
+    val angleInsideSection = relativeAngle % layout.sectionAngle
 
-    val halfGap = gapAngle / 2f
+    val halfGap = layout.gapAngle / 2f
 
     if (angleInsideSection < halfGap) return null
-    if (angleInsideSection > sectionAngle - halfGap) return null
+    if (angleInsideSection > layout.sectionAngle - halfGap) return null
 
-    val index = (relativeAngle / sectionAngle)
+    val index = (relativeAngle / layout.sectionAngle)
         .toInt()
-        .coerceIn(0, sortedSlots.lastIndex)
+        .coerceIn(0, layout.slices.lastIndex)
 
-    val slot = sortedSlots[index]
+    val slot = layout.slices[index].slot
 
     val intensity = ceil(
-        ((distance - innerRadius) / (outerRadius - innerRadius)) * MaxIntensity
+        ((distance - layout.innerRadius) / layout.ringThickness) * config.intensityLevels
     )
         .toInt()
-        .coerceIn(1, MaxIntensity)
+        .coerceIn(config.intensityRange.first, config.intensityRange.last)
 
     return MoodWheelHit(
         slot = slot,
@@ -465,13 +568,13 @@ private fun DrawScope.drawMoodIcon(
     val normalizedTitle = title.lowercase()
 
     when {
-        normalizedTitle.contains("ñïîê") -> drawLotusIcon(
+        normalizedTitle.contains("ÑÐ¿Ð¾Ðº") -> drawLotusIcon(
             center = center,
             color = color,
             iconSize = iconSize
         )
 
-        normalizedTitle.contains("âäîõ") -> drawLightIcon(
+        normalizedTitle.contains("Ð²Ð´Ð¾Ñ…") -> drawLightIcon(
             center = center,
             color = color,
             iconSize = iconSize
@@ -496,11 +599,11 @@ private enum class MoodFaceKind {
 
 private fun faceKindForTitle(title: String): MoodFaceKind {
     return when {
-        title.contains("ðàä") -> MoodFaceKind.Joy
-        title.contains("ãðóñ") -> MoodFaceKind.Sad
-        title.contains("àãðåñ") || title.contains("çë") -> MoodFaceKind.Angry
-        title.contains("òðåâ") -> MoodFaceKind.Anxiety
-        title.contains("óñòàë") -> MoodFaceKind.Tired
+        title.contains("Ñ€Ð°Ð´") -> MoodFaceKind.Joy
+        title.contains("Ð³Ñ€ÑƒÑ") -> MoodFaceKind.Sad
+        title.contains("Ð°Ð³Ñ€ÐµÑ") || title.contains("Ð·Ð»") -> MoodFaceKind.Angry
+        title.contains("Ñ‚Ñ€ÐµÐ²") -> MoodFaceKind.Anxiety
+        title.contains("ÑƒÑÑ‚Ð°Ð»") -> MoodFaceKind.Tired
         else -> MoodFaceKind.Neutral
     }
 }
@@ -815,10 +918,13 @@ private fun DrawScope.drawLightIcon(
     }
 }
 
-private fun calculateGapAngle(sectionAngle: Float): Float {
-    return (sectionAngle * 0.10f).coerceIn(
-        minimumValue = 1.6f,
-        maximumValue = 7f
+private fun calculateGapAngle(
+    sectionAngle: Float,
+    config: MoodWheelGeometryConfig
+): Float {
+    return (sectionAngle * config.gapAngleFraction).coerceIn(
+        minimumValue = config.minGapAngle,
+        maximumValue = config.maxGapAngle
     )
 }
 
@@ -865,11 +971,12 @@ private fun pointAt(
 private fun isInsideWheelCenter(
     touchOffset: Offset,
     canvasWidth: Float,
-    canvasHeight: Float
+    canvasHeight: Float,
+    config: MoodWheelGeometryConfig
 ): Boolean {
     val wheelSize = min(canvasWidth, canvasHeight)
     val center = Offset(canvasWidth / 2f, canvasHeight / 2f)
-    val innerRadius = wheelSize * 0.19f
+    val innerRadius = wheelSize * config.innerRadiusFraction
 
     val dx = touchOffset.x - center.x
     val dy = touchOffset.y - center.y

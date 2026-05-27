@@ -32,7 +32,7 @@ fun MoodBottomBar(
         MoodScreen.Home,
         MoodScreen.Profile -> {
             moodLeftScreen = MoodScreen.Survey
-            moodLeftTitle = "Анкета"
+            moodLeftTitle = "Настроение"
             moodRightScreen = MoodScreen.Profile
             moodRightTitle = "Профиль"
         }
@@ -40,7 +40,7 @@ fun MoodBottomBar(
         MoodScreen.Survey,
         MoodScreen.History -> {
             moodLeftScreen = MoodScreen.Survey
-            moodLeftTitle = "анкета"
+            moodLeftTitle = "Настроение"
             moodRightScreen = MoodScreen.History
             moodRightTitle = "история"
         }
